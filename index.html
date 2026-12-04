@@ -1,0 +1,1455 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VØQ CREATOR | AI Photo Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP&family=Zen+Maru+Gothic&family=Kiwi+Maru&family=Yomogi&family=Kaisei+Decol&family=Playfair+Display:ital@0;1&family=Montserrat:wght@400;700&family=Pacifico&family=Caveat&family=Great+Vibes&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#302b30;--pink:#a66e8c;--line:#eadfe5;--bg:#faf7f8}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",sans-serif}
+header{padding:19px;text-align:center;background:white;border-bottom:1px solid var(--line)}
+.logo{font:700 25px Georgia,serif;letter-spacing:4px}
+header small{display:block;color:var(--pink);letter-spacing:3px;font-size:10px;margin-top:6px}
+main{max-width:1160px;margin:auto;padding:22px 13px 70px}
+h1{text-align:center;font:normal clamp(29px,5vw,46px) Georgia,serif}
+.subtitle{text-align:center;color:#8c818a;font-size:12px;margin-bottom:28px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:17px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:16px}
+.panel h2{font-size:13px;letter-spacing:1px;padding:17px;margin:0;border-bottom:1px solid var(--line)}
+.pad{padding:16px}
+button{border:1px solid var(--line);background:white;color:var(--ink);padding:10px 12px;border-radius:9px;font:inherit;font-size:12px;cursor:pointer}
+button.active{background:#f8eaf1;border-color:var(--pink)}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button:disabled{opacity:.5}
+.buttons{display:flex;flex-wrap:wrap;gap:7px}
+.buttons button{flex:1}
+input,select,textarea{font:inherit}
+select,textarea,input[type=text],input[type=url]{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;background:white;font-size:12px}
+textarea{min-height:75px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--pink)}
+label{display:block;font-size:11px;color:#8c818a;margin:13px 0 6px}
+small,.hint{font-size:11px;color:#8c818a;line-height:1.7}
+.upload{display:block;text-align:center;padding:20px;border:1px dashed var(--pink);border-radius:10px;cursor:pointer;background:#fdf9fb}
+.upload input{display:none}
+#preview{position:relative;width:100%;max-width:440px;margin:auto;aspect-ratio:9/16;background:#eee8ec;overflow:hidden;touch-action:none;border-radius:9px}
+#canvas{display:block;width:100%;height:100%;pointer-events:none}
+.overlay{position:absolute;transform:translate(-50%,-50%);white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%;text-align:center;line-height:1.25;touch-action:none;user-select:none;cursor:grab;text-shadow:0 2px 7px #0006;padding:4px;border:1px dashed transparent}
+.overlay.selected{border-color:white;background:#0002}
+#thumbs{display:flex;overflow:auto;gap:7px;margin-top:10px}
+.thumb{width:62px;height:70px;flex:none;padding:2px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+#fonts{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:270px;overflow:auto}
+.font{min-height:65px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.font span{font-size:18px}
+.font small{font-size:9px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font-weight:400}
+#suggestions{display:grid;gap:11px}
+.suggestion{padding:13px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.suggestion strong{font-size:12px}
+.suggestion p{font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.suggestion small{display:block;margin-bottom:9px}
+.resultTitle{font-size:12px;font-weight:700;margin:13px 0 7px}
+#analysis{background:#faf3f7;border-radius:10px;padding:13px;font-size:12px;line-height:1.8;white-space:pre-wrap}
+#layers{display:grid;gap:6px;margin-top:9px}
+.layerItem{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:7px;border-radius:8px}
+.layerItem span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.row{display:flex;gap:9px;align-items:center}
+.row>*{flex:1;min-width:0}
+#status{font-size:12px;line-height:1.7;color:#805b70}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.pad{padding:12px}main{padding:14px 10px 50px}}
+
+.tabbar{display:flex;gap:7px;margin-bottom:16px}
+.tabbar button{flex:1;padding:11px 6px}
+.tabpage[hidden]{display:none}
+.editCol>#status{margin:0 2px 14px}
+#status:empty{display:none}
+#preview{transition:max-width .25s ease}
+.savebar{display:none}
+@media(max-width:820px){
+.layout{display:block}
+.previewCol{position:sticky;top:0;z-index:40;background:var(--bg);padding:6px 0 8px}
+.previewCol.compact #preview{max-width:168px}
+.previewCol.compact .previewExtras{display:none}
+.previewCol.compact .panel h2{display:none}
+.previewCol.compact .panel{margin-bottom:0}
+.savebar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:60;background:white;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+main{padding-bottom:96px}
+}
+@media(min-width:821px){.previewCol{position:sticky;top:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">VØQ CREATOR</div>
+ <small>AI PHOTO STUDIO</small>
+</header>
+<main>
+<h1>Create your vibe.</h1>
+<p class="subtitle">写真編集と音楽セレクト。AIで言葉・フォントも提案。</p>
+<div class="layout">
+<div class="previewCol" id="previewCol">
+<section class="panel">
+<h2>プレビュー</h2>
+<div class="pad">
+<div id="preview"><canvas id="canvas"></canvas></div>
+<div class="previewExtras">
+<div class="buttons" style="margin-top:12px" id="ratios">
+<button data-ratio="story" class="active">Story 9:16</button>
+<button data-ratio="post">Post 4:5</button>
+<button data-ratio="square">Square 1:1</button>
+</div>
+<div class="buttons" style="margin-top:9px">
+<button id="reset">文字をリセット</button>
+</div>
+<p class="hint">文字・絵文字は写真上で指を使って移動できます。</p>
+</div>
+</div>
+</section>
+</div>
+<div class="editCol">
+<div class="tabbar" role="tablist">
+<button data-tab="page-photo" class="active">写真</button>
+<button data-tab="page-text">文字・AI</button>
+<button data-tab="page-music">音楽</button>
+<button data-tab="page-save">保存</button>
+</div>
+<p id="status" aria-live="polite"></p>
+<div class="tabpage" id="page-photo">
+<section class="panel">
+<h2>STEP 1 / PHOTO（写真を追加）</h2>
+<div class="pad">
+<label class="upload">＋ 写真を追加（最大10枚）
+<input type="file" id="files" accept="image/*" multiple>
+</label>
+<div id="thumbs"></div>
+<p class="hint">AI分析は現在選択している写真を対象にします。</p>
+</div>
+</section>
+
+<section class="panel">
+<h2>STEP 1 / FILTER（フィルター・調整）</h2>
+<div class="pad">
+<div class="buttons" id="filters"></div>
+<label>明るさ <span id="brightnessValue">100%</span></label>
+<input type="range" id="brightness" min="50" max="150" value="100">
+<label>彩度 <span id="saturationValue">100%</span></label>
+<input type="range" id="saturation" min="0" max="200" value="100">
+<label>コントラスト <span id="contrastValue">100%</span></label>
+<input type="range" id="contrast" min="50" max="160" value="100">
+</div>
+</section>
+
+</div>
+<div class="tabpage" id="page-text" hidden>
+<section class="panel">
+<h2>STEP 2 / AI PHOTO ANALYSIS</h2>
+<div class="pad">
+<p class="hint">写真をAIで分析し、文章・フォントを提案します。音楽はSTEP 3のMUSIC MATCHで、AI接続なしで選べます。</p>
+<label>追加の希望（任意）</label>
+<input type="text" id="instruction" maxlength="180" placeholder="例：大人っぽい、韓国風、切ない雰囲気">
+<button class="primary" id="analyze" style="width:100%;margin-top:13px" disabled>AIに写真を分析してもらう</button>
+<p class="hint" id="ai-suspended-notice" style="margin-top:10px">AI分析は課金・無料枠の確認が終わるまで停止中です</p>
+<div id="analysis" hidden></div>
+<div id="suggestions"></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>STEP 2 / TEXT & EMOJI</h2>
+<div class="pad">
+<textarea id="newText" placeholder="今日のきろく 🫧🤍"></textarea>
+<button class="primary" id="addText" style="width:100%;margin-top:8px">＋ 文字を追加</button>
+<label>絵文字・記号</label>
+<div class="chips" id="emojis"></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>STEP 2 / FONTS</h2>
+<div class="pad">
+<p class="hint">文字を選んでからフォントを変更できます。AIおすすめフォントもここに反映されます。</p>
+<div id="fonts"></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>STEP 2 / EDIT SELECTED ITEM</h2>
+<div class="pad">
+<textarea id="editText" placeholder="編集する文字を選択"></textarea>
+<div class="row">
+<div><label>文字色</label><input type="color" id="color" value="#ffffff"></div>
+<div><label>サイズ <span id="sizeValue">32</span></label><input type="range" id="size" min="12" max="100" value="32"></div>
+</div>
+<label>回転 <span id="rotationValue">0°</span></label>
+<input type="range" id="rotation" min="-180" max="180" value="0">
+<div class="buttons" style="margin-top:12px">
+<button id="duplicate">複製</button>
+<button id="remove">削除</button>
+</div>
+<label>レイヤー一覧</label>
+<div id="layers"></div>
+</div>
+</section>
+
+</div>
+<div class="tabpage" id="page-music" hidden>
+<section class="panel" id="musicMatch">
+<h2>STEP 3 / MUSIC MATCH</h2>
+<div class="pad">
+<p class="hint">外部API・写真分析なし。ジャンルと雰囲気を選ぶだけで、登録済みの曲をおすすめします。</p>
+<label for="musicGenre">音楽ジャンル</label>
+<select id="musicGenre"></select>
+<label for="musicMood">写真・投稿の雰囲気</label>
+<select id="musicMood"></select>
+<div class="buttons" style="margin-top:12px">
+<button class="primary" id="recommendMusic">おすすめ曲を表示</button>
+<button id="moreMusic">別の候補を見る</button>
+</div>
+<p class="hint" id="musicStatus" aria-live="polite"></p>
+<div id="musicResults"></div>
+</div>
+</section>
+
+</div>
+<div class="tabpage" id="page-save" hidden>
+<section class="panel">
+<h2>STEP 4 / 画像保存</h2>
+<div class="pad">
+<button class="primary" id="save" style="width:100%">画像を保存</button>
+<p class="hint">完成した画像をPNGで書き出します。スマホでは共有シートから写真アプリに保存できます。</p>
+</div>
+</section>
+</div>
+</div>
+</div>
+<div class="savebar"><button class="primary" id="saveQuick" style="width:100%">画像を保存</button></div>
+</main>
+<script>
+"use strict";
+
+/*
+  Cloudflare Workerを公開したら
+  以下のURLだけ書き換えてください。
+*/
+const AI_ENDPOINT="https://voq-creator-ai.mionfujimoto.workers.dev";
+
+const $=id=>document.getElementById(id);
+const canvas=$("canvas"),ctx=canvas.getContext("2d");
+const preview=$("preview");
+
+const dimensions={
+ story:[1080,1920],
+ post:[1080,1350],
+ square:[1080,1080]
+};
+const filterDefs={
+ Natural:"none",
+ Korean:"brightness(1.1) saturate(.83) contrast(.94)",
+ American:"brightness(1.04) saturate(1.28) contrast(1.14)",
+ Vintage:"sepia(.25) saturate(.78) contrast(.95)",
+ Film:"sepia(.12) contrast(1.14) saturate(.88)",
+ Mono:"grayscale(1) contrast(1.12)"
+};
+const fontDefs=[
+ ["Noto Sans JP","日本語ゴシック","今日のきろく"],
+ ["Noto Serif JP","日本語明朝","今日のきろく"],
+ ["Zen Maru Gothic","日本語丸文字","今日のきろく"],
+ ["Kiwi Maru","かわいい日本語","今日のきろく"],
+ ["Yomogi","日本語手書き","今日のきろく"],
+ ["Kaisei Decol","デザイン明朝","今日のきろく"],
+ ["Playfair Display","Elegant","your moment"],
+ ["Montserrat","Modern","YOUR MOMENT"],
+ ["Pacifico","Script","your moment"],
+ ["Caveat","Handwriting","your moment"],
+ ["Great Vibes","Calligraphy","Your Moment"],
+ ["Space Mono","Typewriter","your moment"]
+];
+const genreNames=[
+ "R&B","K-POP","J-POP","日本語ラップ",
+ "HIP-HOP","洋楽 POP","CHILL","インディー","シティポップ"
+];
+const emojiNames=[
+ "🤍","🩷","🎀","✨","🫧","🌸","🌷","🪽",
+ "🦋","🌙","☁️","🪩","🎧","🍒","🧸","💌",
+ "♡","✦","✧","୨୧","ʚɞ","ෆ","⋆｡˚","✿"
+];
+
+const state={
+ photos:[],photoIndex:-1,ratio:"story",filter:"Natural",
+ brightness:100,saturation:100,contrast:100,
+ layers:[],selected:null,nextId:1,
+ genres:new Set(["R&B"])
+};
+
+let dragging=null;
+
+/* ===== filter未対応環境向けピクセル処理（修正案01 rev2） ===== */
+const filterParams={
+ Natural:{brightness:1,saturate:1,contrast:1,sepia:0,grayscale:0},
+ Korean:{brightness:1.1,saturate:.83,contrast:.94,sepia:0,grayscale:0},
+ American:{brightness:1.04,saturate:1.28,contrast:1.14,sepia:0,grayscale:0},
+ Vintage:{brightness:1,saturate:.78,contrast:.95,sepia:.25,grayscale:0},
+ Film:{brightness:1,saturate:.88,contrast:1.14,sepia:.12,grayscale:0},
+ Mono:{brightness:1,saturate:1,contrast:1.12,sepia:0,grayscale:1}
+};
+const FILTER_OK=(()=>{
+ try{
+  const t=document.createElement("canvas").getContext("2d");
+  if(!("filter" in t))return false;
+  t.filter="brightness(1.01)";
+  return t.filter!=="none"&&t.filter!=="";
+ }catch(e){return false;}
+})();
+
+function applyPixelFilter(context,w,h){
+ const p=filterParams[state.filter]||filterParams.Natural;
+ const b=p.brightness*(state.brightness/100);
+ const s=p.saturate*(state.saturation/100);
+ const c=p.contrast*(state.contrast/100);
+ const sep=p.sepia, gray=p.grayscale;
+ if(b===1&&s===1&&c===1&&sep===0&&gray===0)return;
+ let img;
+ try{ img=context.getImageData(0,0,w,h); }catch(e){ return; }
+ const d=img.data;
+ for(let i=0;i<d.length;i+=4){
+  let r=d[i],g=d[i+1],bl=d[i+2];
+  r=(r-128)*c+128; g=(g-128)*c+128; bl=(bl-128)*c+128;
+  r*=b; g*=b; bl*=b;
+  if(gray>0){
+   const lum=.2126*r+.7152*g+.0722*bl;
+   r+=(lum-r)*gray; g+=(lum-g)*gray; bl+=(lum-bl)*gray;
+  }
+  {
+   const nr=(.213+.787*s)*r+(.715-.715*s)*g+(.072-.072*s)*bl;
+   const ng=(.213-.213*s)*r+(.715+.285*s)*g+(.072-.072*s)*bl;
+   const nb=(.213-.213*s)*r+(.715-.715*s)*g+(.072+.928*s)*bl;
+   r=nr; g=ng; bl=nb;
+  }
+  if(sep>0){
+   const sr=.393*r+.769*g+.189*bl;
+   const sg=.349*r+.686*g+.168*bl;
+   const sb=.272*r+.534*g+.131*bl;
+   r+=(sr-r)*sep; g+=(sg-g)*sep; bl+=(sb-bl)*sep;
+  }
+  d[i]=r<0?0:r>255?255:r;
+  d[i+1]=g<0?0:g>255?255:g;
+  d[i+2]=bl<0?0:bl>255?255:bl;
+ }
+ context.putImageData(img,0,0);
+}
+
+/* スライダー操作時の再描画をアニメーションフレーム単位に間引く */
+let renderQueued=false;
+function scheduleRender(){
+ if(renderQueued)return;
+ renderQueued=true;
+ requestAnimationFrame(()=>{renderQueued=false;render();});
+}
+
+function currentPhoto(){
+ return state.photos[state.photoIndex]||null;
+}
+function selectedLayer(){
+ return state.layers.find(x=>x.id===state.selected)||null;
+}
+function clamp(x,min,max){return Math.max(min,Math.min(max,x));}
+function notify(message){$("status").textContent=message;}
+
+function button(text,action,extraClass=""){
+ const b=document.createElement("button");
+ b.textContent=text;
+ b.className=extraClass;
+ b.addEventListener("click",action);
+ return b;
+}
+
+function imageCover(context,image,w,h){
+ // 壊れた／未読込のソースでは何も描かず、既存表示を壊さない
+ if(!image || !(image.width>0) || !(image.height>0)) return;
+ const scale=Math.max(w/image.width,h/image.height);
+ const sw=w/scale,sh=h/scale;
+ context.drawImage(image,(image.width-sw)/2,
+  (image.height-sh)/2,sw,sh,0,0,w,h);
+}
+
+function background(context,w,h){
+ context.save();
+ context.fillStyle="#eee8ec";
+ context.fillRect(0,0,w,h);
+ const photo=currentPhoto();
+ if(photo){
+  if(FILTER_OK){
+   // "none" と他関数の併記は無効値になるため除外して組み立てる
+   context.filter=[
+    filterDefs[state.filter],
+    `brightness(${state.brightness/100})`,
+    `saturate(${state.saturation/100})`,
+    `contrast(${state.contrast/100})`
+   ].filter(part=>part&&part!=="none").join(" ");
+   imageCover(context,photo.image,w,h);
+   context.filter="none";
+  }else if(context===ctx){
+   // プレビュー: 縮小した中間Canvasでピクセル処理し、処理時間を抑える
+   // （色変換そのものは保存時と同じ。プレビュー表示だけ低解像度で近似する）
+   const scale=Math.min(1,960/Math.max(w,h));
+   const tw=Math.max(1,Math.round(w*scale)),th=Math.max(1,Math.round(h*scale));
+   const tmp=document.createElement("canvas");
+   tmp.width=tw;tmp.height=th;
+   const tctx=tmp.getContext("2d");
+   imageCover(tctx,photo.image,tw,th);
+   applyPixelFilter(tctx,tw,th);
+   context.drawImage(tmp,0,0,w,h);
+  }else{
+   // 保存書き出し: フル解像度でピクセル処理（プレビューと同じ変換）
+   imageCover(context,photo.image,w,h);
+   applyPixelFilter(context,w,h);
+  }
+ }
+ context.restore();
+}
+
+function wrapText(context,text,maxWidth){
+ const result=[];
+ for(const paragraph of text.split("\n")){
+  let line="";
+  for(const character of Array.from(paragraph)){
+   if(line&&context.measureText(line+character).width>maxWidth){
+    result.push(line);
+    line=character;
+   }else line+=character;
+  }
+  result.push(line);
+ }
+ return result;
+}
+
+function drawText(context,layer,w,h){
+ const fontSize=layer.size*w/390;
+ context.save();
+ context.translate(layer.x*w,layer.y*h);
+ context.rotate(layer.rotation*Math.PI/180);
+ context.fillStyle=layer.color;
+ context.textAlign="center";
+ context.textBaseline="middle";
+ context.font=`${fontSize}px "${layer.font}",sans-serif`;
+ context.shadowColor="#0006";
+ context.shadowBlur=fontSize*.12;
+ const lines=wrapText(context,layer.text,w*.86);
+ const lineHeight=fontSize*1.25;
+ lines.forEach((line,i)=>{
+  context.fillText(line,0,(i-(lines.length-1)/2)*lineHeight);
+ });
+ context.restore();
+}
+
+function render(){
+ const [w,h]=dimensions[state.ratio];
+ if(canvas.width!==w||canvas.height!==h){
+  canvas.width=w;canvas.height=h;
+ }
+ background(ctx,w,h);
+ renderOverlays();
+}
+
+function renderOverlays(){
+ preview.querySelectorAll(".overlay").forEach(x=>x.remove());
+ const width=preview.clientWidth||390;
+ for(const layer of state.layers){
+  const div=document.createElement("div");
+  div.className="overlay"+(layer.id===state.selected?" selected":"");
+  div.dataset.id=layer.id;
+  div.textContent=layer.text;
+  div.style.left=layer.x*100+"%";
+  div.style.top=layer.y*100+"%";
+  div.style.fontSize=layer.size*width/390+"px";
+  div.style.fontFamily=`"${layer.font}",sans-serif`;
+  div.style.color=layer.color;
+  div.style.transform=
+   `translate(-50%,-50%) rotate(${layer.rotation}deg)`;
+  div.addEventListener("pointerdown",e=>{
+   selectLayer(layer.id);
+   dragging={id:layer.id,element:div};
+   div.setPointerCapture(e.pointerId);
+   e.preventDefault();
+  });
+  div.addEventListener("pointermove",e=>{
+   if(!dragging||dragging.id!==layer.id)return;
+   const rect=preview.getBoundingClientRect();
+   layer.x=clamp((e.clientX-rect.left)/rect.width,.04,.96);
+   layer.y=clamp((e.clientY-rect.top)/rect.height,.04,.96);
+   div.style.left=layer.x*100+"%";
+   div.style.top=layer.y*100+"%";
+  });
+  div.addEventListener("pointerup",()=>dragging=null);
+  div.addEventListener("pointercancel",()=>dragging=null);
+  preview.append(div);
+ }
+}
+
+function addLayer(text,font="Noto Sans JP"){
+ if(!text.trim())return;
+ const layer={
+  id:state.nextId++,text,font,color:"#ffffff",
+  size:32,rotation:0,x:.5,y:.5
+ };
+ state.layers.push(layer);
+ selectLayer(layer.id);
+}
+
+function selectLayer(id){
+ state.selected=id;
+ const layer=selectedLayer();
+ $("editText").value=layer?.text||"";
+ $("color").value=layer?.color||"#ffffff";
+ $("size").value=layer?.size||32;
+ $("sizeValue").textContent=layer?.size||32;
+ $("rotation").value=layer?.rotation||0;
+ $("rotationValue").textContent=(layer?.rotation||0)+"°";
+ document.querySelectorAll(".font").forEach(b=>{
+  b.classList.toggle("active",b.dataset.font===layer?.font);
+ });
+ updateLayers();
+ renderOverlays();
+}
+
+function updateLayers(){
+ const list=$("layers");
+ list.replaceChildren();
+ for(const layer of [...state.layers].reverse()){
+  const row=document.createElement("div");
+  row.className="layerItem";
+  const label=document.createElement("span");
+  label.textContent=layer.text;
+  row.append(label,button("選択",()=>selectLayer(layer.id)));
+  row.append(button("↑",()=>{
+   const index=state.layers.findIndex(x=>x.id===layer.id);
+   if(index<state.layers.length-1){
+    [state.layers[index],state.layers[index+1]]=
+    [state.layers[index+1],state.layers[index]];
+    updateLayers();renderOverlays();
+   }
+  }));
+  list.append(row);
+ }
+}
+
+/* PHOTO UPLOAD */
+
+async function loadImage(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file);
+  const image=new Image();
+  image.onload=()=>{
+   // onload内の例外でPromiseが未解決のまま固まらないよう全体をtry/catchする
+   try{
+    const thumb=document.createElement("canvas");
+    thumb.width=120;thumb.height=140;
+    imageCover(thumb.getContext("2d"),image,120,140);
+    const thumbnail=thumb.toDataURL("image/jpeg",.75);
+    // iOS Safari対策＋メモリ抑制: 長辺2560px上限でオフスクリーンCanvasへ複写保持し、
+    // 以後の再描画はそのCanvasをソースにする（ObjectURLの寿命・デコード破棄に依存しない）。
+    // 複写で例外が発生した場合は元画像の保持に切り替え、読み込み自体は継続する。
+    let stored=image,storedUrl=url;
+    try{
+     const MAX_SIDE=2560;
+     const nw=image.naturalWidth||image.width;
+     const nh=image.naturalHeight||image.height;
+     if(nw>0&&nh>0){
+      const scale=Math.min(1,MAX_SIDE/Math.max(nw,nh));
+      const store=document.createElement("canvas");
+      store.width=Math.max(1,Math.round(nw*scale));
+      store.height=Math.max(1,Math.round(nh*scale));
+      const sctx=store.getContext("2d");
+      if(!sctx)throw new Error("Canvasのコンテキストを取得できませんでした");
+      sctx.drawImage(image,0,0,store.width,store.height);
+      stored=store;storedUrl=null;
+     }
+    }catch(copyErr){
+     console.warn("Canvas複写に失敗したため元画像を保持します:",copyErr);
+     stored=image;storedUrl=url;
+    }
+    if(storedUrl===null)URL.revokeObjectURL(url);
+    // storedUrlを保持する場合はObjectURLを失効させない（保持中のみ有効）
+    resolve({image:stored,thumbnail,name:file.name,url:storedUrl});
+   }catch(err){
+    URL.revokeObjectURL(url);
+    reject(err);
+   }
+  };
+  image.onerror=()=>{
+   URL.revokeObjectURL(url);
+   reject(new Error("画像を開けませんでした"));
+  };
+  image.src=url;
+ });
+}
+
+$("files").addEventListener("change",async e=>{
+ const remaining=10-state.photos.length;
+ if(remaining<=0){notify("最大10枚までです");e.target.value="";return;}
+ let added=0,failed=0,failedHeicLike=0;
+ for(const file of Array.from(e.target.files).slice(0,remaining)){
+  try{
+   if(!file.type.startsWith("image/")){failed++;continue;}
+   state.photos.push(await loadImage(file));
+   added++;
+  }catch(err){
+   console.error(err);
+   failed++;
+   if(/\.hei[cf]$/i.test(file.name)||file.type==="image/heic"||file.type==="image/heif")failedHeicLike++;
+  }
+ }
+ if(added){
+  state.photoIndex=state.photos.length-1;
+  updateThumbs();render();
+ }
+ if(failed){
+  notify(
+   (added?added+"枚の写真を追加しました。":"")+
+   failed+"枚は読み込めませんでした。"+
+   (failedHeicLike?"HEIC形式の写真はこのブラウザで開けない場合があります。写真アプリでJPEGとして書き出してから追加してください。":"対応していない形式か、破損している可能性があります。")
+  );
+ }else if(added){
+  notify(added+"枚の写真を追加しました");
+ }else{
+  notify("画像を読み込めませんでした");
+ }
+ e.target.value="";
+});
+
+function updateThumbs(){
+ const box=$("thumbs");
+ box.replaceChildren();
+ state.photos.forEach((photo,index)=>{
+  const b=button("",()=>{
+   state.photoIndex=index;
+   updateThumbs();render();
+   $("analysis").hidden=true;
+   $("suggestions").replaceChildren();
+  },"thumb"+(index===state.photoIndex?" active":""));
+  const img=document.createElement("img");
+  img.src=photo.thumbnail;
+  img.alt=photo.name;
+  b.append(img);box.append(b);
+ });
+}
+
+/* FILTERS AND RATIOS */
+
+for(const name of Object.keys(filterDefs)){
+ const b=button(name,()=>{
+  state.filter=name;
+  document.querySelectorAll("#filters button").forEach(x=>
+   x.classList.toggle("active",x===b));
+  render();
+ },name==="Natural"?"active":"");
+ $("filters").append(b);
+}
+
+document.querySelectorAll("[data-ratio]").forEach(b=>{
+ b.addEventListener("click",()=>{
+  state.ratio=b.dataset.ratio;
+  const [w,h]=dimensions[state.ratio];
+  preview.style.aspectRatio=w+"/"+h;
+  document.querySelectorAll("[data-ratio]").forEach(x=>
+   x.classList.toggle("active",x===b));
+  render();
+ });
+});
+
+for(const id of ["brightness","saturation","contrast"]){
+ $(id).addEventListener("input",e=>{
+  state[id]=Number(e.target.value);
+  $(id+"Value").textContent=state[id]+"%";
+  scheduleRender();
+ });
+}
+
+/* FONTS, EMOJIS, TEXT */
+
+for(const [family,label,sample] of fontDefs){
+ const b=button("",()=>{
+  const layer=selectedLayer();
+  if(!layer){notify("先に文字を選択してください");return;}
+  layer.font=family;
+  selectLayer(layer.id);
+ },"font");
+ b.dataset.font=family;
+ const example=document.createElement("span");
+ example.textContent=sample;
+ example.style.fontFamily=`"${family}",sans-serif`;
+ const caption=document.createElement("small");
+ caption.textContent=label;
+ b.append(example,caption);
+ $("fonts").append(b);
+}
+
+for(const emoji of emojiNames){
+ $("emojis").append(button(emoji,()=>addLayer(emoji)));
+}
+
+$("addText").addEventListener("click",()=>{
+ if(!$("newText").value.trim())return;
+ addLayer($("newText").value);
+ $("newText").value="";
+});
+
+$("editText").addEventListener("input",e=>{
+ const layer=selectedLayer();
+ if(!layer)return;
+ layer.text=e.target.value;
+ updateLayers();renderOverlays();
+});
+
+$("color").addEventListener("input",e=>{
+ const layer=selectedLayer();
+ if(!layer)return;
+ layer.color=e.target.value;
+ renderOverlays();
+});
+
+for(const [id,key] of [["size","size"],["rotation","rotation"]]){
+ $(id).addEventListener("input",e=>{
+  const layer=selectedLayer();
+  if(!layer)return;
+  layer[key]=Number(e.target.value);
+  $(id+"Value").textContent=layer[key]+(id==="rotation"?"°":"");
+  renderOverlays();
+ });
+}
+
+$("duplicate").addEventListener("click",()=>{
+ const layer=selectedLayer();
+ if(!layer)return;
+ const copy={
+  ...layer,id:state.nextId++,
+  x:clamp(layer.x+.06,.04,.96),
+  y:clamp(layer.y+.06,.04,.96)
+ };
+ state.layers.push(copy);
+ selectLayer(copy.id);
+});
+
+$("remove").addEventListener("click",()=>{
+ state.layers=state.layers.filter(x=>x.id!==state.selected);
+ selectLayer(null);
+});
+
+$("reset").addEventListener("click",()=>{
+ state.layers=[];
+ selectLayer(null);
+ render();
+});
+
+/* OFFLINE MUSIC MATCH — no API requests, no audio playback */
+const musicLibrary = [
+ {g:"R&B",t:"Snooze",a:"SZA",m:["エモい","夜っぽい","切ない"]},
+ {g:"R&B",t:"Best Part",a:"Daniel Caesar feat. H.E.R.",m:["エモい","恋愛","落ち着く"]},
+ {g:"R&B",t:"Pink + White",a:"Frank Ocean",m:["エモい","おしゃれ","明るい"]},
+ {g:"R&B",t:"Get You",a:"Daniel Caesar feat. Kali Uchis",m:["エモい","恋愛","夜っぽい"]},
+ {g:"R&B",t:"Focus",a:"H.E.R.",m:["エモい","切ない","夜っぽい"]},
+ {g:"R&B",t:"Good Days",a:"SZA",m:["エモい","落ち着く","明るい"]},
+ {g:"R&B",t:"Japanese Denim",a:"Daniel Caesar",m:["エモい","落ち着く","恋愛"]},
+ {g:"R&B",t:"Come Through",a:"H.E.R. feat. Chris Brown",m:["エモい","夜っぽい","恋愛"]},
+ {g:"K-POP",t:"Ditto",a:"NewJeans",m:["エモい","切ない","かわいい"]},
+ {g:"K-POP",t:"Love Lee",a:"AKMU",m:["かわいい","明るい","恋愛"]},
+ {g:"K-POP",t:"Hype Boy",a:"NewJeans",m:["明るい","かわいい","おしゃれ"]},
+ {g:"K-POP",t:"ONLY",a:"LeeHi",m:["エモい","恋愛","落ち着く"]},
+ {g:"K-POP",t:"Instagram",a:"DEAN",m:["夜っぽい","エモい","おしゃれ"]},
+ {g:"J-POP",t:"花束",a:"back number",m:["恋愛","エモい","切ない"]},
+ {g:"J-POP",t:"ドライフラワー",a:"優里",m:["切ない","エモい","恋愛"]},
+ {g:"J-POP",t:"怪獣の花唄",a:"Vaundy",m:["明るい","エモい","おしゃれ"]},
+ {g:"J-POP",t:"なんでもないよ、",a:"マカロニえんぴつ",m:["恋愛","エモい","落ち着く"]},
+ {g:"日本語ラップ",t:"のびしろ",a:"Creepy Nuts",m:["明るい","おしゃれ","エモい"]},
+ {g:"日本語ラップ",t:"Bling-Bang-Bang-Born",a:"Creepy Nuts",m:["明るい","おしゃれ"]},
+ {g:"日本語ラップ",t:"My Resort",a:"¥ellow Bucks",m:["おしゃれ","夜っぽい"]},
+ {g:"HIP-HOP",t:"LOVE.",a:"Kendrick Lamar feat. Zacari",m:["恋愛","エモい","夜っぽい"]},
+ {g:"HIP-HOP",t:"SICKO MODE",a:"Travis Scott",m:["夜っぽい","おしゃれ"]},
+ {g:"HIP-HOP",t:"Sunflower",a:"Post Malone & Swae Lee",m:["明るい","エモい","おしゃれ"]},
+ {g:"洋楽 POP",t:"golden hour",a:"JVKE",m:["エモい","恋愛","明るい"]},
+ {g:"洋楽 POP",t:"Until I Found You",a:"Stephen Sanchez",m:["恋愛","エモい","切ない"]},
+ {g:"洋楽 POP",t:"Cruel Summer",a:"Taylor Swift",m:["明るい","恋愛","おしゃれ"]},
+ {g:"洋楽 POP",t:"Ocean Eyes",a:"Billie Eilish",m:["エモい","切ない","落ち着く"]},
+ {g:"CHILL",t:"Sunset Lover",a:"Petit Biscuit",m:["エモい","落ち着く","おしゃれ"]},
+ {g:"CHILL",t:"Show Me How",a:"Men I Trust",m:["落ち着く","エモい","夜っぽい"]},
+ {g:"CHILL",t:"Space Song",a:"Beach House",m:["エモい","夜っぽい","切ない"]},
+ {g:"インディー",t:"Nothing's Gonna Hurt You Baby",a:"Cigarettes After Sex",m:["エモい","恋愛","夜っぽい"]},
+ {g:"インディー",t:"Apocalypse",a:"Cigarettes After Sex",m:["エモい","切ない","夜っぽい"]},
+ {g:"インディー",t:"Glue Song",a:"beabadoobee",m:["かわいい","恋愛","落ち着く"]},
+ {g:"シティポップ",t:"プラスティック・ラブ",a:"竹内まりや",m:["夜っぽい","エモい","おしゃれ"]},
+ {g:"シティポップ",t:"真夜中のドア〜stay with me",a:"松原みき",m:["夜っぽい","エモい","切ない"]},
+ {g:"シティポップ",t:"4:00 A.M.",a:"大貫妙子",m:["夜っぽい","落ち着く","おしゃれ"]}
+];
+const musicMoods=["エモい","おしゃれ","かわいい","夜っぽい","明るい","切ない","恋愛","落ち着く"];
+for(const genre of genreNames){
+ const option=document.createElement("option");
+ option.value=genre;option.textContent=genre;
+ $("musicGenre").append(option);
+}
+for(const mood of musicMoods){
+ const option=document.createElement("option");
+ option.value=mood;option.textContent=mood;
+ $("musicMood").append(option);
+}
+let musicOffset=0;
+function recommendMusic(){
+ const genre=$("musicGenre").value;
+ const mood=$("musicMood").value;
+ const tracks=musicLibrary.filter(x=>x.g===genre);
+ const ordered=[...tracks].sort((a,b)=>Number(b.m.includes(mood))-Number(a.m.includes(mood)));
+ const results=$("musicResults");
+ results.replaceChildren();
+ const count=Math.min(5,ordered.length);
+ if(!count){$("musicStatus").textContent="このジャンルにはまだ登録曲がありません";return;}
+ for(let i=0;i<count;i++){
+  const song=ordered[(i+musicOffset)%ordered.length];
+  const search=`${song.t} ${song.a}`;
+  const reason=song.m.includes(mood)?`「${mood}」の雰囲気におすすめ`:`${genre}からの追加候補`;
+  results.append(suggestionCard(song.t,song.a,reason,[
+   ["Instagram検索用にコピー",()=>copyText(search)]
+  ]));
+ }
+ $("musicStatus").textContent=`${genre} × ${mood}｜${count}曲を表示。Instagramの音源ライブラリで利用可能かは検索して確認してください。`;
+}
+$("recommendMusic").addEventListener("click",()=>{musicOffset=0;recommendMusic();});
+$("moreMusic").addEventListener("click",()=>{musicOffset++;recommendMusic();});
+$("musicGenre").addEventListener("change",()=>{musicOffset=0;recommendMusic();});
+$("musicMood").addEventListener("change",()=>{musicOffset=0;recommendMusic();});
+recommendMusic();
+
+/* AI ANALYSIS */
+
+async function preparePhoto(){
+ const photo=currentPhoto();
+ const c=document.createElement("canvas");
+ const maxSide=1024;
+ const scale=Math.min(1,maxSide/Math.max(
+  photo.image.width,photo.image.height
+ ));
+ c.width=Math.round(photo.image.width*scale);
+ c.height=Math.round(photo.image.height*scale);
+ c.getContext("2d").drawImage(photo.image,0,0,c.width,c.height);
+ return c.toDataURL("image/jpeg",.78);
+}
+
+async function copyText(text){
+ try{
+  await navigator.clipboard.writeText(text);
+  notify("コピーしました");
+ }catch(e){
+  const area=document.createElement("textarea");
+  area.value=text;
+  document.body.append(area);
+  area.select();
+  const ok=document.execCommand("copy");
+  area.remove();
+  notify(ok?"コピーしました":"コピーできませんでした");
+ }
+}
+
+function suggestionCard(title,detail,reason,actions){
+ const card=document.createElement("div");
+ card.className="suggestion";
+ const h=document.createElement("strong");
+ h.textContent=title;
+ const p=document.createElement("p");
+ p.textContent=detail;
+ const why=document.createElement("small");
+ why.textContent=reason||"";
+ const buttons=document.createElement("div");
+ buttons.className="buttons";
+ for(const [name,callback] of actions){
+  buttons.append(button(name,callback));
+ }
+ card.append(h,p,why,buttons);
+ return card;
+}
+
+function sectionTitle(text){
+ const div=document.createElement("div");
+ div.className="resultTitle";
+ div.textContent=text;
+ return div;
+}
+
+function showAIResult(data){
+ const analysis=$("analysis");
+ analysis.hidden=false;
+ analysis.textContent=
+  "情景："+(data.scene||"")+"\n"+
+  "雰囲気："+(data.mood||"")+"\n"+
+  "考察："+(data.interpretation||"");
+
+ const box=$("suggestions");
+ box.replaceChildren();
+
+ box.append(sectionTitle("AIおすすめ文章・絵文字"));
+ for(const item of data.captions||[]){
+  const text=String(item.text||"");
+  const font=fontDefs.some(f=>f[0]===item.font)?
+   item.font:"Noto Sans JP";
+  box.append(suggestionCard(
+   item.language==="en"?"ENGLISH CAPTION":"JAPANESE CAPTION",
+   text,item.reason,[
+    ["写真に追加",()=>addLayer(text,font)],
+    ["コピー",()=>copyText(text)]
+   ]
+  ));
+ }
+
+ box.append(sectionTitle("AIおすすめフォント"));
+ for(const item of data.fonts||[]){
+  const family=item.name;
+  if(!fontDefs.some(f=>f[0]===family))continue;
+  box.append(suggestionCard(
+   family,item.example||"Your moment",
+   item.reason,[
+    ["選択中の文字に適用",()=>{
+     const layer=selectedLayer();
+     if(!layer){notify("先に文字を選択してください");return;}
+     layer.font=family;
+     selectLayer(layer.id);
+    }]
+   ]
+  ));
+ }
+
+
+}
+
+/* ===== AI分析結果キャッシュ（修正案02 rev2・実装版） =====
+ * sessionStorage／最大10件／有効期限1時間／写真データは保存しない。
+ * キー = SHA-256（送信画像データ + 追加指示trim済み）。
+ * 削除順序は保存日時の古い順（取得では並べ替えない＝LRUではない）。
+ * 期限切れは取得時・保存時の両方で削除する。 */
+const VOQ_AI_CACHE_PREFIX="voq-ai-cache:v1:";
+const VOQ_AI_CACHE_MAX_ENTRIES=10;
+const VOQ_AI_CACHE_TTL_MS=1000*60*60;
+
+async function voqSha256Hex(text){
+ if(window.crypto&&crypto.subtle){
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,"0")).join("");
+ }
+ let h1=0x811c9dc5,h2=0x1000193;
+ for(let i=0;i<text.length;i++){
+  h1=Math.imul(h1^text.charCodeAt(i),0x01000193);
+  h2=Math.imul(h2+text.charCodeAt(i),0x85ebca6b);
+ }
+ return "fnv-"+(h1>>>0).toString(16)+"-"+(h2>>>0).toString(16);
+}
+async function voqPhotoHash(imageDataUrl){return voqSha256Hex(imageDataUrl);}
+async function voqAiCacheKey(imageDataUrl,instruction){
+ const normalized=(instruction||"").trim();
+ return VOQ_AI_CACHE_PREFIX+await voqSha256Hex(imageDataUrl+"\n"+normalized);
+}
+function voqAiCacheList(){
+ const list=[];
+ for(let i=0;i<sessionStorage.length;i++){
+  const k=sessionStorage.key(i);
+  if(!k||!k.startsWith(VOQ_AI_CACHE_PREFIX))continue;
+  let t=0;
+  try{
+   const entry=JSON.parse(sessionStorage.getItem(k));
+   if(entry&&typeof entry.t==="number")t=entry.t;
+  }catch(e){/* 壊れたエントリは最古扱いで削除候補にする */}
+  list.push({key:k,t});
+ }
+ return list;
+}
+function voqAiCachePurgeExpired(){
+ const now=Date.now();
+ for(const item of voqAiCacheList()){
+  if(now-item.t>VOQ_AI_CACHE_TTL_MS)sessionStorage.removeItem(item.key);
+ }
+}
+function voqAiCacheGet(key){
+ try{
+  voqAiCachePurgeExpired();
+  const raw=sessionStorage.getItem(key);
+  if(!raw)return null;
+  const entry=JSON.parse(raw);
+  if(!entry||(Date.now()-entry.t)>VOQ_AI_CACHE_TTL_MS){
+   sessionStorage.removeItem(key);
+   return null;
+  }
+  return entry.data;
+ }catch(e){return null;}
+}
+function voqAiCacheSet(key,data){
+ try{
+  voqAiCachePurgeExpired();
+  if(sessionStorage.getItem(key))sessionStorage.removeItem(key);
+  const list=voqAiCacheList().sort((x,y)=>x.t-y.t);
+  while(list.length>=VOQ_AI_CACHE_MAX_ENTRIES){
+   sessionStorage.removeItem(list.shift().key);
+  }
+  sessionStorage.setItem(key,JSON.stringify({t:Date.now(),data}));
+ }catch(e){/* 容量超過などでは保存を諦める（分析自体は成功扱いのまま） */}
+}
+
+/* ===== AIリクエスト管理（取り違え防止＋失敗時の解放） =====
+ * 開始時に写真ハッシュと追加指示を保持し、応答時に現在の選択・指示と照合する。
+ * 管理情報の解放は voqAiRequestEnd を finally から必ず呼ぶことで担保する。 */
+let voqAiRequestSeq=0;
+const voqAiInFlight=new Map();
+function voqAiRequestBegin(photoHash,instruction){
+ const token=++voqAiRequestSeq;
+ voqAiInFlight.set(token,{photoHash,instruction});
+ return token;
+}
+function voqAiRequestIsCurrent(token,currentPhotoHash,currentInstruction){
+ const started=voqAiInFlight.get(token);
+ return !!started&&started.photoHash===currentPhotoHash&&
+  started.instruction===currentInstruction&&token===voqAiRequestSeq;
+}
+function voqAiRequestEnd(token){voqAiInFlight.delete(token);}
+
+/* ===== Gemini(Worker)エラー解釈・案内（最終修正：新エラーコード正式対応） =====
+ * Worker（voq-creator-ai）の新しい応答形式を正式に読み取る。
+ *   code: RATE_LIMITED / SERVICE_UNAVAILABLE / TIMEOUT / UPSTREAM_ERROR /
+ *         EMPTY_RESULT / PROCESSING_ERROR
+ *   upstreamStatus / rateLimitKind（daily / short_term / unknown）/
+ *   retryAfterSeconds / retryAt（ISO文字列）/ attempts
+ * HTTPステータスだけには依存せず、code を最優先に解釈する。
+ * 429の種別は Worker の rateLimitKind を優先する。旧Worker（本番で稼働中）が
+ * 502に包んで返す旧形式については、包みの中の「構造化されたクォータ情報」
+ * （details の metadata や violations の quotaId にある PerDay / PerMinute）が
+ * ある場合のみ種別を補い、それ以外は unknown とする。待機時間の長短や
+ * 「RESOURCE_EXHAUSTED」「quota」といった文字列だけでは種別を断定しない
+ * （Worker側 classifyRateLimit の方針と統一。2026-12-03 最終修正）。
+ * 429の自動再試行は追加しない。503の自動再試行もフロントには追加しない
+ * （Worker側が2秒待機で1回だけ再試行する）。 */
+
+/* 通信制限時間の整合：Worker全体の締切は45秒（Worker側
+ * GEMINI_OVERALL_DEADLINE_MS のデフォルト値）。フロントはそれより5秒長い
+ * 50秒で打ち切り、可能な限りWorker側の構造化エラー（504 TIMEOUT等）を
+ * 先に受け取る。Worker側の値を変更した場合はこちらも見直すこと。 */
+const AI_WORKER_DEADLINE_MS=45000;
+const AI_FRONT_TIMEOUT_MS=AI_WORKER_DEADLINE_MS+5000;
+
+function parseRetryAfterMs(response){
+ try{
+  const v=response.headers.get("Retry-After");
+  if(!v)return null;
+  if(/^\d+$/.test(v.trim()))return parseInt(v.trim(),10)*1000;
+  const t=Date.parse(v);
+  if(!isNaN(t))return Math.max(0,t-Date.now());
+ }catch(e){/* ヘッダが読めない環境では null */}
+ return null;
+}
+
+/* "Please retry in 4h45m32s" 等の待機時間表記（h/m/s混在）→ ミリ秒。取れなければ null */
+function parseRetryDurationMs(text){
+ if(typeof text!=="string"||!text)return null;
+ const lower=text.toLowerCase();
+ const at=lower.indexOf("retry");
+ const s=at>=0?lower.slice(at,at+80):lower;
+ let m=/(\d+)\s*h\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?/.exec(s);
+ if(m)return Math.round(((+m[1])*3600+(+(m[2]||0))*60+(+(m[3]||0)))*1000);
+ m=/(\d+)\s*m\s*(?:(\d+)\s*s)?/.exec(s);
+ if(m&&at>=0)return Math.round(((+m[1])*60+(+(m[2]||0)))*1000);
+ m=/(\d+(?:\.\d+)?)\s*s(?:ec(?:ond)?s?)?\b/.exec(s);
+ if(m)return Math.round(parseFloat(m[1])*1000);
+ m=/retry\s*(?:after|in)?\s*:?\s*(\d+(?:\.\d+)?)/.exec(s);
+ if(m)return Math.round(parseFloat(m[1])*1000);
+ return null;
+}
+
+/* 旧形式（旧Workerが502に包んだ応答）から、構造化されたクォータ範囲を取り出す。
+ * 対象は details 内の metadata の値と violations の quotaId のみ。
+ * エラーメッセージ本文中の "per day" 等の文言は根拠にしない。
+ * 返り値: "daily" | "short_term" | null（情報なし・競合時は null） */
+function legacyQuotaKind(body){
+ let daily=false,short=false;
+ const scan=v=>{
+  if(typeof v!=="string")return;
+  if(/per\s*day|perday/i.test(v))daily=true;
+  if(/per\s*minute|perminute/i.test(v))short=true;
+ };
+ const errObj=(body&&body.error&&typeof body.error==="object")?body.error:null;
+ const details=errObj&&Array.isArray(errObj.details)?errObj.details:[];
+ for(const d of details){
+  if(!d||typeof d!=="object")continue;
+  const meta=d.metadata||{};
+  for(const k of Object.keys(meta))scan(String(meta[k]));
+  const violations=Array.isArray(d.violations)?d.violations:[];
+  for(const v of violations){if(v&&typeof v.quotaId==="string")scan(v.quotaId);}
+ }
+ if(daily&&!short)return "daily";
+ if(short&&!daily)return "short_term";
+ return null;
+}
+
+/* エラー応答の解釈（単体テスト可能な形に分離した純粋関数）。
+ * input: { status:HTTPステータス, body:パース済みJSON（無ければ{}）,
+ *          retryAfterMs:Retry-Afterヘッダ由来のms（無ければnull）, rawText:生テキスト }
+ * 戻り値 hints: { kind, code, httpStatus, originalStatus, rateLimitKind,
+ *                 retryAfterMs, retryAtMs（再試行可能になる絶対時刻のepoch ms）,
+ *                 attempts, evidence } */
+function interpretAiError(input){
+ const body=input.body||{};
+ const hints={
+  kind:"other",
+  code:typeof body.code==="string"?body.code:null,
+  httpStatus:input.status,
+  originalStatus:null,
+  rateLimitKind:null,
+  retryAfterMs:input.retryAfterMs!=null?input.retryAfterMs:null,
+  retryAtMs:null,
+  attempts:typeof body.attempts==="number"?body.attempts:null,
+  evidence:[]
+ };
+ /* 元のステータス：新しい形式の upstreamStatus を最優先。
+  * 旧形式への後方互換として、包みの中の error.status（数値）と、
+  * 旧Workerの定型文「AIサービスが応答しませんでした（503）」に埋め込まれた
+  * ステータス番号も読み取る。 */
+ if(typeof body.upstreamStatus==="number")hints.originalStatus=body.upstreamStatus;
+ if(hints.originalStatus==null&&body.error&&typeof body.error==="object"&&typeof body.error.status==="number")hints.originalStatus=body.error.status;
+ if(hints.originalStatus==null&&typeof body.status==="number")hints.originalStatus=body.status;
+ if(hints.originalStatus==null){
+  const errText=typeof body.error==="string"?body.error:(typeof input.rawText==="string"?input.rawText:"");
+  const m=/[（(](\d{3})[）)]/.exec(errText||"");
+  if(m)hints.originalStatus=parseInt(m[1],10);
+ }
+ /* 再試行情報：retryAt（絶対時刻）→ retryAfterSeconds → ヘッダ →
+  * 旧形式向けに本文中の表記・RetryInfo の retryDelay（表示目安の用途のみ） */
+ if(typeof body.retryAt==="string"){
+  const t=Date.parse(body.retryAt);
+  if(!isNaN(t)){
+   hints.retryAtMs=t;
+   if(hints.retryAfterMs==null)hints.retryAfterMs=Math.max(0,t-Date.now());
+  }
+ }
+ if(hints.retryAfterMs==null&&typeof body.retryAfterSeconds==="number")hints.retryAfterMs=body.retryAfterSeconds*1000;
+ if(hints.retryAfterMs==null&&body.error&&typeof body.error==="object"&&typeof body.error.retryAfterSeconds==="number")hints.retryAfterMs=body.error.retryAfterSeconds*1000;
+ if(hints.retryAfterMs==null){
+  const texts=[];
+  if(typeof body.error==="string")texts.push(body.error);
+  if(body.error&&typeof body.error==="object"&&typeof body.error.message==="string")texts.push(body.error.message);
+  if(typeof input.rawText==="string")texts.push(input.rawText);
+  const fromText=parseRetryDurationMs(texts.join(" "));
+  if(fromText!=null)hints.retryAfterMs=fromText;
+ }
+ if(hints.retryAfterMs==null&&body.error&&typeof body.error==="object"&&Array.isArray(body.error.details)){
+  for(const d of body.error.details){
+   if(d&&typeof d.retryDelay==="string"){
+    const fromDelay=parseRetryDurationMs(d.retryDelay);
+    if(fromDelay!=null){hints.retryAfterMs=fromDelay;break;}
+   }
+  }
+ }
+ if(hints.retryAtMs==null&&hints.retryAfterMs!=null)hints.retryAtMs=Date.now()+hints.retryAfterMs;
+ const effective=hints.originalStatus||hints.httpStatus;
+ hints.effectiveStatus=effective;
+ /* 種別判定：code を最優先し、HTTPステータスは code が無い旧形式のときだけ使う */
+ const isRateLimited=hints.code==="RATE_LIMITED"||(hints.code==null&&effective===429);
+ if(isRateLimited){
+  if(body.rateLimitKind==="daily"||body.rateLimitKind==="short_term"||body.rateLimitKind==="unknown"){
+   hints.rateLimitKind=body.rateLimitKind;
+   hints.evidence.push("WorkerのrateLimitKind="+body.rateLimitKind);
+  }else{
+   const legacy=legacyQuotaKind(body);
+   if(legacy){hints.rateLimitKind=legacy;hints.evidence.push("旧形式のクォータ情報から補完");}
+  }
+  if(hints.rateLimitKind==="daily")hints.kind="quota";
+  else if(hints.rateLimitKind==="short_term")hints.kind="rate";
+  else{hints.rateLimitKind="unknown";hints.kind="unknown429";}
+ }else if(hints.code==="SERVICE_UNAVAILABLE"||(hints.code==null&&effective===503)){
+  hints.kind="overloaded";
+ }else if(hints.code==="TIMEOUT"||(hints.code==null&&effective===504)){
+  hints.kind="timeout";
+ }else if(hints.code==="UPSTREAM_ERROR"){
+  hints.kind="upstream";
+ }else if(hints.code==="EMPTY_RESULT"){
+  hints.kind="empty";
+ }else if(hints.code==="PROCESSING_ERROR"){
+  hints.kind="processing";
+ }
+ return hints;
+}
+
+/* 後方互換：従来の名前でも新しい解釈を返す */
+function extractErrorHints(input){return interpretAiError(input);}
+
+function formatRetryTime(ms){
+ const d=new Date(Date.now()+ms);
+ return new Intl.DateTimeFormat("ja-JP",{
+  month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"
+ }).format(d)+"頃";
+}
+
+function formatRetryAtTime(epochMs){
+ return new Intl.DateTimeFormat("ja-JP",{
+  month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"
+ }).format(new Date(epochMs))+"頃";
+}
+
+function aiErrorMessage(hints,serverMessage){
+ const kept="写真と入力した内容はそのまま残っていますので、入れ直す必要はありません。";
+ const retryNote=()=>{
+  if(hints.retryAtMs!=null)return "再試行の目安："+formatRetryAtTime(hints.retryAtMs)+"。";
+  if(hints.retryAfterMs!=null)return "再試行の目安："+formatRetryTime(hints.retryAfterMs)+"。";
+  return null;
+ };
+ switch(hints.kind){
+  case "quota":{
+   let msg="AIの本日の利用上限（無料枠）に達した可能性が高いです。";
+   const note=retryNote();
+   if(note)msg+=note;
+   else msg+="回復まで数時間〜翌日かかる場合があります。時間をおいてからお試しください。";
+   return msg+kept;
+  }
+  case "rate":{
+   let msg="短時間にAIの利用が集中し、一時的に制限されています。";
+   const note=retryNote();
+   if(note)msg+=note;
+   else msg+="数分ほど待ってから、もう一度お試しください。";
+   return msg+kept;
+  }
+  case "unknown429":{
+   let msg="AIの利用制限に達しましたが、短時間の制限か本日の上限かは特定できませんでした。";
+   const note=retryNote();
+   if(note)msg+=note;
+   else msg+="しばらく時間をおいてからお試しください。本日の上限の場合は、翌日まで回復しないことがあります。";
+   return msg+kept;
+  }
+  case "overloaded":{
+   let msg="AIサーバーが一時的に混み合っているか、応答していません。";
+   const note=retryNote();
+   if(note)msg+=note;
+   else msg+="少し時間をおいてから、もう一度お試しください。";
+   return msg+kept;
+  }
+  case "timeout":{
+   return "AIの応答に時間がかかり、時間切れになりました。"+
+   "通信環境の良い場所で、少し時間をおいてからもう一度お試しください。"+kept;
+  }
+  case "frontTimeout":{
+   return "AI分析の通信が時間内に終わりませんでした。"+
+   "通信環境の良い場所で、少し時間をおいてからもう一度お試しください。"+kept;
+  }
+  case "upstream":{
+   return "AIサーバー側でエラーが発生しました。"+
+   "時間をおいてから、もう一度お試しください。"+kept;
+  }
+  case "empty":{
+   return "AIから分析結果を取得できませんでした。"+
+   "もう一度お試しください。"+kept;
+  }
+  case "processing":{
+   return "AI分析結果の処理に失敗しました。"+
+   "時間をおいてから、もう一度お試しください。"+kept;
+  }
+ }
+ if(hints.httpStatus===0){
+  return "通信できませんでした。電波の良い場所で、もう一度お試しください。"+
+   "写真と入力した内容はそのまま残っています。";
+ }
+ if(hints.httpStatus===502&&hints.originalStatus==null){
+  return "AIサーバー側でエラーが発生しました（詳しい原因は取得できませんでした）。"+
+   "時間をおいてから、もう一度お試しください。"+kept;
+ }
+ if(hints.httpStatus>=400){
+  return "AI分析に失敗しました（エラー "+hints.httpStatus+"）。"+
+   "しばらく待ってから再度お試しください。"+
+   (serverMessage?"詳細："+serverMessage:"");
+ }
+ return "AI分析に失敗しました："+(serverMessage||"不明なエラー");
+}
+
+$("analyze").addEventListener("click",async()=>{
+ /* テスト版専用ビルド：AI分析は課金・無料枠の確認と別途承認が終わるまで停止する。
+  * ボタンは disabled のため通常このハンドラは発火しないが、二重の安全策として先頭で中断する。 */
+ notify("AI分析は課金・無料枠の確認が終わるまで停止中です");
+ return;
+ if(!currentPhoto()){
+  notify("先に写真をアップロードしてください");
+  return;
+ }
+ if(!AI_ENDPOINT.startsWith("https://")){
+  notify("AI接続先の設定がまだ完了していません");
+  return;
+ }
+ const b=$("analyze");
+ const instruction=$("instruction").value.trim();
+ let token=null;
+ b.disabled=true;
+ b.textContent="AIが写真を考察中...";
+ notify("情景・感情・フォントを分析しています");
+ try{
+  const image=await preparePhoto();
+  const photoHash=await voqPhotoHash(image);
+  const cacheKey=await voqAiCacheKey(image,instruction);
+  token=voqAiRequestBegin(photoHash,instruction);
+  const cached=voqAiCacheGet(cacheKey);
+  if(cached){
+   if(voqAiRequestIsCurrent(token,photoHash,instruction)){
+    showAIResult(cached);
+    notify("前回の分析結果を再表示しました（キャッシュ）");
+   }
+   return;
+  }
+  /* フロント側タイムアウト：Worker全体の締切（45秒）＋余裕5秒＝50秒。
+   * Worker側の構造化エラー（504等）を先に受け取るための整合（③）。
+   * 自分で打ち切った場合は frontTimeout 専用案内を出す。 */
+  const frontController=new AbortController();
+  const frontTimer=setTimeout(()=>frontController.abort(),AI_FRONT_TIMEOUT_MS);
+  let response,rawText;
+  try{
+   response=await fetch(AI_ENDPOINT,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({image,genres:[],instruction}),
+    signal:frontController.signal
+   });
+   rawText=await response.text();
+  }catch(fetchError){
+   if(fetchError&&fetchError.name==="AbortError"){
+    const hints={kind:"frontTimeout",code:null,httpStatus:0,originalStatus:null,retryAfterMs:null,retryAtMs:null};
+    const err=new Error(aiErrorMessage(hints,""));
+    err.hints=hints;
+    throw err;
+   }
+   throw fetchError;
+  }finally{
+   clearTimeout(frontTimer);
+  }
+  let result={};
+  try{result=JSON.parse(rawText);}catch(e){/* 非JSON応答はエラー案内に回す */}
+  if(!response.ok){
+   const hints=interpretAiError({
+    status:response.status,
+    retryAfterMs:parseRetryAfterMs(response),
+    body:result,rawText
+   });
+   const serverMessage=typeof result.error==="string"?result.error:
+    (result.error&&typeof result.error.message==="string"?result.error.message:"");
+   const err=new Error(aiErrorMessage(hints,serverMessage));
+   err.hints=hints;
+   throw err;
+  }
+  voqAiCacheSet(cacheKey,result);
+  // 取り違え防止：応答時点の写真・指示が開始時と一致する場合のみ表示する
+  let nowHash=null;
+  if(currentPhoto()){
+   nowHash=await voqPhotoHash(await preparePhoto());
+  }
+  const nowInstruction=$("instruction").value.trim();
+  if(voqAiRequestIsCurrent(token,nowHash,nowInstruction)){
+   showAIResult(result);
+   notify("AI分析が完了しました");
+  }else{
+   notify("写真または追加指示が変更されたため、分析結果は表示しませんでした。"+
+    "元の写真・指示に戻してもう一度分析すると、保存済みの結果がすぐ表示されます");
+  }
+ }catch(error){
+  console.error(error);
+  if(error&&error.hints){
+   notify(error.message);
+  }else if(error instanceof TypeError){
+   notify(aiErrorMessage({kind:"other",httpStatus:0,originalStatus:null},""));
+  }else{
+   notify("AI分析に失敗しました："+error.message);
+  }
+ }finally{
+  // 成功・失敗・早期returnのいずれでもリクエスト管理情報を解放する
+  if(token!=null)voqAiRequestEnd(token);
+  b.disabled=false;
+  b.textContent="AIに写真を分析してもらう";
+ }
+});
+
+/* EXPORT */
+
+$("save").addEventListener("click",async()=>{
+ if(!currentPhoto()){
+  notify("先に写真を追加してください");
+  return;
+ }
+ const [w,h]=dimensions[state.ratio];
+ const out=document.createElement("canvas");
+ out.width=w;out.height=h;
+ const c=out.getContext("2d");
+
+ try{
+  const usedFonts=[...new Set(state.layers.map(x=>x.font))];
+  await Promise.all(usedFonts.map(font=>
+   document.fonts.load(`32px "${font}"`)
+  ));
+ }catch(e){console.warn("Font loading:",e);}
+
+ background(c,w,h);
+ state.layers.forEach(layer=>drawText(c,layer,w,h));
+
+ out.toBlob(async blob=>{
+  if(!blob){notify("画像保存に失敗しました");return;}
+  const file=new File([blob],"voq-creator.png",{type:"image/png"});
+  if(navigator.canShare?.({files:[file]})){
+   try{
+    await navigator.share({files:[file]});
+    return;
+   }catch(e){
+    if(e.name==="AbortError")return;
+   }
+  }
+  const url=URL.createObjectURL(blob);
+  // 解放タイマーはクリック処理より先に予約し、クリック側で例外が出ても解放漏れにならないようにする
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  const a=document.createElement("a");
+  a.href=url;a.download="voq-creator.png";
+  document.body.append(a);a.click();a.remove();
+  notify("画像を書き出しました");
+ },"image/png");
+});
+
+render();
+window.addEventListener("resize",renderOverlays);
+</script>
+
+<script>
+(function(){
+"use strict";
+var tabs=document.querySelectorAll('.tabbar [data-tab]');
+var pages={};
+document.querySelectorAll('.tabpage').forEach(function(pg){pages[pg.id]=pg});
+function show(id){
+  Object.keys(pages).forEach(function(k){pages[k].hidden=(k!==id)});
+  tabs.forEach(function(b){b.classList.toggle('active',b.getAttribute('data-tab')===id)});
+}
+tabs.forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-tab'))})});
+var sq=document.getElementById('saveQuick');
+if(sq){sq.addEventListener('click',function(){var sv=document.getElementById('save');if(sv){sv.click()}})}
+var col=document.getElementById('previewCol');
+var hdr=document.querySelector('header');
+if(col&&hdr&&'IntersectionObserver' in window){
+  var wasCompact=false;
+  var io=new IntersectionObserver(function(es){
+    var mobile=window.matchMedia('(max-width:820px)').matches;
+    var nowCompact=mobile&&!es[0].isIntersecting;
+    col.classList.toggle('compact',nowCompact);
+    if(nowCompact!==wasCompact){
+      wasCompact=nowCompact;
+      // compact遷移でプレビュー幅が変わるため、既存のresizeハンドラ(renderOverlays)を
+      // 起動して文字サイズを現在のプレビュー幅で再計算させる（UI側のみの対応）
+      window.dispatchEvent(new Event('resize'));
+    }
+  },{threshold:0});
+  io.observe(hdr);
+  // #preview の max-width トランジション完了時にも再計算する（遷移途中の幅で計算しないため）
+  var pv=document.getElementById('preview');
+  if(pv){
+    pv.addEventListener('transitionend',function(e){
+      if(e.propertyName==='max-width')window.dispatchEvent(new Event('resize'));
+    });
+  }
+}
+})();
+</script>
+</body>
+</html>
